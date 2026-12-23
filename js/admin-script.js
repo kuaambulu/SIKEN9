@@ -406,6 +406,9 @@ function renderTable() {
                 <td>
                     <button class="btn-edit" onclick="editData('${item.id}')">Edit</button>
                     <button class="btn-delete" onclick="deleteData('${item.id}', '${item.nomorPemeriksaan}')">Hapus</button>
+                    <button class="btn-edit" onclick="unggahFoto('${item.id}','fotoSuami')">Foto Suami</button>
+                    <button class="btn-edit" onclick="unggahFoto('${item.id}','fotoIstri')">Foto Istri</button>
+                    <button class="btn-delete" onclick="hapusFoto('${item.id}')">Hapus Foto</button>
                 </td>
             </tr>
         `;
@@ -526,6 +529,7 @@ window.deleteData = async function(id, nomorPemeriksaan) {
     
     try {
         await deleteDoc(doc(db, 'announcements', id));
+        await window.hapusPublik(id);
         console.log('✅ Deleted successfully');
         alert('✅ Data berhasil dihapus!');
     } catch (error) {
@@ -586,7 +590,7 @@ window.handleSubmit = async function(e) {
         console.log('🔵 Saving to document ID:', docId);
         
         await setDoc(doc(db, 'announcements', docId), data);
-        
+        await window.simpanPublik(docId, data);
         console.log('✅ Saved successfully!');
         alert(currentEditId ? '✅ Data berhasil diupdate!' : '✅ Data berhasil ditambahkan!');
         closeModal();
