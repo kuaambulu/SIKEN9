@@ -25,6 +25,9 @@ window.unggahFoto = (id, kolom) => {
     input.type = 'file';
     input.accept = 'image/*';
     input.onchange = async () => {
+        const nama = document.querySelector(`button[onclick="unggahFoto('${id}','${kolom}')"]`)
+            ?.closest('tr').cells[kolom === 'fotoSuami' ? 1 : 2].textContent || '';
+        if (!confirm(`Simpan "${input.files[0].name}" sebagai ${kolom === 'fotoSuami' ? 'foto suami' : 'foto istri'} ${nama}?`)) return;
         try {
             const img = await createImageBitmap(input.files[0]);
             const c = document.createElement('canvas');
