@@ -25,6 +25,11 @@ let currentEditId = null;
 let unsubscribe = null;
 let allDataAdmin = [];
 let currentFilter = 'aktif';
+let halaman = 1;
+let fotoData = {};
+let unsubscribeFoto = null;
+const aman = t => String(t ?? '').replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ========================================
 // PDF DATA INTEGRATION - SIMPLE VERSION
@@ -288,6 +293,7 @@ window.handleLogout = async function() {
         try {
             await signOut(auth);
             if (unsubscribe) unsubscribe();
+            if (unsubscribeFoto) unsubscribeFoto();
             console.log('✅ Logged out successfully');
         } catch (error) {
             console.error('❌ Logout error:', error);
@@ -300,6 +306,13 @@ function loadData() {
     console.log('🔵 loadData() called');
     
     const q = collection(db, 'announcements');
+
+    // foto disimpan di koleksi publik
+    if (unsubscribeFoto) unsubscribeFoto();
+    unsubscribeFoto = onSnapshot(collection(db, 'public_announcements'), snap => {
+        fotoData = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+        renderTable();
+    }, error => console.error('❌ Foto listener error:', error));
     
     console.log('🔵 Setting up Firestore listener...');
     
@@ -361,6 +374,7 @@ function getFilteredData() {
 window.changeFilter = function(filter) {
     console.log('🔵 Filter changed to:', filter);
     currentFilter = filter;
+    halaman = 1;
     
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.classList.remove('active');
@@ -372,12 +386,20 @@ window.changeFilter = function(filter) {
 
 function renderTable() {
     const tbody = document.getElementById('tableBody');
-    const data = getFilteredData();
+    const kata = document.getElementById('cariData').value.toLowerCase().trim();
+    const hasil = getFilteredData().filter(item =>
+        [item.nomorPemeriksaan, item.namaLakiLaki, item.namaPerempuan, item.namaWali]
+            .some(v => String(v || '').toLowerCase().includes(kata)));
+    const per = Number(document.getElementById('jumlahData').value);
+    const total = Math.max(1, Math.ceil(hasil.length / per));
+    halaman = Math.min(Math.max(halaman, 1), total);
+    const data = hasil.slice((halaman - 1) * per, halaman * per);
+    renderNavigasi(total, hasil.length);
     
     console.log('🔵 Rendering table with', data.length, 'items');
     
     if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Tidak ada data untuk filter ini</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Data tidak ditemukan</td></tr>';
         return;
     }
     
@@ -388,10 +410,10 @@ function renderTable() {
         
         html += `
             <tr ${isArsip ? 'style="background: #f5f5f5; opacity: 0.8;"' : ''}>
-                <td>${item.nomorPemeriksaan}</td>
-                <td>${item.namaLakiLaki}</td>
-                <td>${item.namaPerempuan}</td>
-                <td>${item.tanggalNikah}</td>
+                <td>${aman(item.nomorPemeriksaan)}</td>
+                <td>${aman(item.namaLakiLaki)}</td>
+                <td>${aman(item.namaPerempuan)}</td>
+                <td>${aman(item.tanggalNikah)}</td>
                 <td>
                     <span style="padding: 5px 10px; border-radius: 5px; font-size: 0.85em; font-weight: 600; background: ${
                         autoStatus === 'Aktif' ? '#d4edda' : 
@@ -404,11 +426,18 @@ function renderTable() {
                     </span>
                 </td>
                 <td>
-                    <button class="btn-edit" onclick="editData('${item.id}')">Edit</button>
-                    <button class="btn-delete" onclick="deleteData('${item.id}', '${item.nomorPemeriksaan}')">Hapus</button>
-                    <button class="btn-edit" onclick="unggahFoto('${item.id}','fotoSuami')">Foto Suami</button>
-                    <button class="btn-edit" onclick="unggahFoto('${item.id}','fotoIstri')">Foto Istri</button>
-                    <button class="btn-delete" onclick="hapusFoto('${item.id}')">Hapus Foto</button>
+                    <div class="foto-grid">
+                        ${kotakFoto(item.id, 'fotoSuami', 'Suami')}
+                        ${kotakFoto(item.id, 'fotoIstri', 'Istri')}
+                        <button class="btn-delete hapus-foto" onclick="hapusFoto('${item.id}')"
+                            ${fotoData[item.id]?.fotoSuami || fotoData[item.id]?.fotoIstri ? '' : 'disabled'}>Hapus Foto</button>
+                    </div>
+                </td>
+                <td>
+                    <div class="aksi">
+                        <button class="btn-edit" onclick="editData('${item.id}')">Edit</button>
+                        <button class="btn-delete" onclick="deleteData('${item.id}', '${aman(item.nomorPemeriksaan)}')">Hapus</button>
+                    </div>
                 </td>
             </tr>
         `;
@@ -417,6 +446,34 @@ function renderTable() {
     tbody.innerHTML = html;
     console.log('✅ Table rendered');
 }
+
+function kotakFoto(id, kolom, label) {
+    const src = fotoData[id]?.[kolom];
+    return `<figure>
+        ${src ? `<img src="${aman(src)}" alt="Foto ${label}">` : '<div class="foto-kosong">Belum ada</div>'}
+        <button class="btn-edit" onclick="unggahFoto('${id}','${kolom}')">${src ? 'Ganti' : 'Foto'} ${label}</button>
+    </figure>`;
+}
+
+function renderNavigasi(total, jumlah) {
+    const tombol = (teks, tujuan, mati, aktif) =>
+        `<button type="button" class="${aktif ? 'aktif' : ''}" ${mati ? 'disabled' : ''} onclick="keHalaman(${tujuan})">${teks}</button>`;
+    let html = tombol('←', halaman - 1, halaman === 1), lewat = false;
+    for (let i = 1; i <= total; i++) {
+        if (i === 1 || i === total || Math.abs(i - halaman) <= 2) {
+            html += tombol(i, i, false, i === halaman);
+            lewat = false;
+        } else if (!lewat) {
+            html += '<span>…</span>';
+            lewat = true;
+        }
+    }
+    document.getElementById('navigasi').innerHTML = html + tombol('→', halaman + 1, halaman === total);
+    document.getElementById('infoData').textContent = `${jumlah} data, halaman ${halaman} dari ${total}`;
+}
+
+window.keHalaman = n => { halaman = n; renderTable(); };
+window.cariData = () => { halaman = 1; renderTable(); };
 
 window.openAddModal = function() {
     currentEditId = null;
