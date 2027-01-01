@@ -14,7 +14,7 @@
         
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #1b5e20 0%, #43a047 100%);
             min-height: 100vh;
         }
         
@@ -69,13 +69,13 @@
         
         .form-group input:focus {
             outline: none;
-            border-color: #667eea;
+            border-color: #2e7d32;
         }
         
         .btn-login {
             width: 100%;
             padding: 15px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #1b5e20 0%, #43a047 100%);
             color: white;
             border: none;
             border-radius: 10px;
@@ -87,7 +87,7 @@
         
         .btn-login:hover {
             transform: translateY(-2px);
-            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            box-shadow: 0 10px 25px rgba(46, 125, 50, 0.4);
         }
         
         .error-message {
@@ -214,7 +214,7 @@
         }
         
         .stat-total {
-            border-left: 5px solid #2196f3;
+            border-left: 5px solid #2e7d32;
         }
         
         .filter-buttons {
@@ -239,9 +239,9 @@
         }
         
         .filter-btn.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #1b5e20 0%, #43a047 100%);
             color: white;
-            border-color: #667eea;
+            border-color: #2e7d32;
         }
         
         .data-table {
@@ -264,7 +264,7 @@
         }
         
         th {
-            background: #667eea;
+            background: #2e7d32;
             color: white;
             font-weight: 600;
             position: sticky;
@@ -285,7 +285,7 @@
         }
         
         .btn-edit {
-            background: #3498db;
+            background: #2e7d32;
             color: white;
         }
         
@@ -393,6 +393,26 @@
                 width: 100%;
             }
         }
+    
+        body { background: linear-gradient(135deg, #1b5e20 0%, #66bb6a 55%, #ffffff 100%) fixed; }
+        .admin-header, .admin-actions, .stat-card, .data-table { background: linear-gradient(135deg, #fff 60%, #e8f5e9 100%); }
+        .admin-header h1, .data-table h3, .stat-value, .modal-header h2 { color: #1b5e20; }
+        tr:hover { background: #f1f8f2; }
+        td { vertical-align: middle; }
+        .alat { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; align-items: center; }
+        .alat input, .alat select { padding: 10px; border: 2px solid #a5d6a7; border-radius: 8px; font-size: 1em; }
+        .alat input { flex: 1; min-width: 220px; }
+        .aksi, .foto-grid { display: grid; grid-template-columns: 84px 84px; gap: 8px; }
+        .aksi button, .foto-grid button { width: 100%; height: 32px; margin: 0; border-radius: 6px; font-size: 0.85em; }
+        .foto-grid figure { text-align: center; }
+        .foto-grid img, .foto-kosong { width: 84px; height: 112px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }
+        .foto-kosong { display: flex; align-items: center; justify-content: center; background: #e8f5e9; color: #2e7d32; font-size: 0.8em; border: 2px dashed #a5d6a7; }
+        .foto-grid .hapus-foto { grid-column: 1 / -1; }
+        button:disabled { opacity: 0.4; cursor: default; }
+        .navigasi { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 15px; }
+        .navigasi button { min-width: 36px; height: 36px; border: 1px solid #2e7d32; border-radius: 8px; background: #fff; color: #1b5e20; cursor: pointer; }
+        .navigasi button.aktif { background: #2e7d32; color: #fff; }
+        .info-data { text-align: center; margin-top: 8px; color: #555; font-size: 0.9em; }
     </style>
 </head>
 <body>
@@ -455,7 +475,7 @@
         <div class="admin-actions">
             <button class="btn-add" onclick="openAddModal()">+ Tambah Pengumuman Baru</button>
             
-            <button class="btn-add" style="background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);" onclick="window.location.href='pdf-upload.html'">
+            <button class="btn-add" style="background: linear-gradient(135deg, #388e3c 0%, #66bb6a 100%);" onclick="window.location.href='pdf-upload.html'">
         📄 Upload PDF & Auto-Fill
     </button>
             
@@ -474,6 +494,12 @@
         
         <div class="data-table">
             <h3 style="margin-bottom: 15px;">Daftar Pengumuman</h3>
+            <div class="alat">
+                <input type="search" id="cariData" placeholder="Cari nomor pemeriksaan atau nama..." oninput="cariData()">
+                <label>Tampilkan
+                    <select id="jumlahData" onchange="cariData()"><option>10</option><option>25</option><option>50</option></select>
+                </label>
+            </div>
             <table id="dataTable">
                 <thead>
                     <tr>
@@ -482,15 +508,18 @@
                         <th>Calon Perempuan</th>
                         <th>Tanggal Nikah</th>
                         <th>Status</th>
+                        <th>Foto Mempelai</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody">
                     <tr>
-                        <td colspan="6" style="text-align: center;">Memuat data...</td>
+                        <td colspan="7" style="text-align: center;">Memuat data...</td>
                     </tr>
                 </tbody>
             </table>
+            <div class="navigasi" id="navigasi"></div>
+            <div class="info-data" id="infoData"></div>
         </div>
     </div>
 
